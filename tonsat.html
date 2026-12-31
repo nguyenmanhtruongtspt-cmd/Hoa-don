@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phân tích tôn, sắt thép</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f3f4f6;color:#111}
+header{background:#1f4e79;color:#fff;padding:14px 16px;font-size:19px;font-weight:700}
+.wrap{max-width:1500px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
+label{font-size:13px;color:#555;display:block;margin:8px 0 4px}
+input,select,button{font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px}
+button{background:#1f4e79;color:#fff;border:0;font-weight:700;cursor:pointer}
+.full{width:100%}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:8px 12px;background:#e5e7eb;color:#111;font-weight:600}
+.chip.on{background:#1f4e79;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sum b{font-size:20px;display:block;margin:4px 0}.sum span{color:#555;font-size:13px}
+.profit{color:#15803d}.neg{color:#dc2626}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}.tbl{overflow-x:auto}
+.muted{color:#666;font-size:13px}.err{color:#dc2626;font-weight:600}
+#app{display:none}#trial{display:none;background:#fef3c7;padding:6px 10px;border-radius:8px;font-weight:700;margin-bottom:10px}
+.tree{line-height:1.9}.tree .kids{margin-left:22px}
+.tree input{width:20px;height:20px;vertical-align:-4px}
+.tgl{background:none;color:#1f4e79;padding:2px 6px;font-size:15px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;background:#e5e7eb;color:#111;padding:12px}
+.tab.on{background:#1f4e79;color:#fff}
+.chartBox{overflow-x:auto}.bar{cursor:pointer}
+.bar.sel{stroke:#111;stroke-width:2.5}
+.barInfoLine{min-height:22px;font-weight:700;color:#1f4e79;margin:4px 0 10px}
+.selBar{display:flex;gap:8px;align-items:center}
+.selBar .txt{flex:1;font-weight:700}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:50;overscroll-behavior:contain}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:4%;background:#fff;border-radius:16px 16px 0 0;padding:14px;display:flex;flex-direction:column}
+.treeWrap{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}
+body.locked{overflow:hidden;position:fixed;left:0;right:0}
+.sheetFoot{background:#fff;padding-top:10px}
+.legend span{display:inline-block;margin-right:14px;font-size:13px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}
+ .sheet{left:50%;right:auto;transform:translateX(-50%);width:min(640px,94vw);
+  top:4%;bottom:4%;border-radius:16px}}
+.treePanel{display:none}
+@media(min-width:1100px){
+ .layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:14px;align-items:start}
+ .leftCol{position:sticky;top:12px}
+ #btnDoi{display:none}
+ .leftCol .treePanel{display:block;background:#fff;border-radius:12px;
+  padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
+ .leftCol .treeWrap{max-height:calc(100vh - 330px)}
+}
+.sheet .treePanel{display:flex;flex-direction:column;flex:1;min-height:0}
+.treePanel h3{font-size:18px;margin-bottom:8px}
+.treePanel #selSearch{padding:8px 10px;font-size:15px}
+.treePanel .chips{flex-wrap:nowrap;overflow-x:auto;margin:8px 0}
+.treePanel .chip{white-space:nowrap;padding:6px 11px;font-size:14px}
+/* cây nhóm: đường kẻ + phân cấp */
+.tree{line-height:1.35}
+.tree .kids{margin-left:12px;border-left:2px solid rgba(120,130,140,.55);padding-left:11px}
+.trow{position:relative;display:flex;align-items:center;gap:7px;
+ padding:3px 6px;margin:1px 0;border-radius:7px;min-height:30px;font-size:15px}
+.tree input{width:18px;height:18px;flex:none}
+.kids>.tnode>.trow::before{content:"";position:absolute;left:-11px;top:50%;
+ width:9px;border-top:2px solid rgba(120,130,140,.55)}
+.trow .nm{flex:1;cursor:pointer}
+.trow .nm.expandable{text-decoration:underline dashed rgba(120,130,140,.9);
+ text-underline-offset:3px;text-decoration-thickness:1px}
+.trow .cnt{font-size:11px;opacity:.75;background:rgba(120,130,140,.25);
+ border-radius:99px;padding:0 7px}
+.trow .arr{font-size:13px;width:18px;text-align:center;opacity:.8}
+.lv0{background:#1f4e79;color:#fff;font-size:16px;font-weight:800;margin-top:8px}
+.lv1{background:rgba(31,78,121,.16);font-weight:700}
+.lv2{font-weight:700}
+.lv3{opacity:.88}
+.lv4{opacity:.8;font-size:14px}
+</style></head><body>
+<header>Phân tích nhập và bán: tôn, sắt thép</header>
+<div class="wrap">
+<div id="trial">🧪 Thử: dữ liệu mẫu 3 năm, không phải số thật</div>
+
+<div class="card" id="loginBox">
+<h3 style="margin-top:0">Đăng nhập</h3>
+<div id="boxRow" style="display:none"><label>Địa chỉ Box</label><input id="box" class="full"></div>
+<label>Mã PIN</label><input id="pin" type="password" inputmode="numeric" class="full"
+ onkeydown="if(event.key==='Enter')login()">
+<p id="loginErr" class="err"></p>
+<button class="full" onclick="login()">Đăng nhập</button>
+<p class="muted" id="loginHint"></p>
+</div>
+
+<div id="app"><div class="layout">
+<div class="leftCol" id="leftCol">
+<!-- Chọn nhóm: dùng chung cho cả 2 tab -->
+<div class="card">
+<div class="selBar"><div class="txt" id="selSummary">Đã chọn: Tất cả nhóm</div>
+<button id="btnDoi" onclick="openSel()">Đổi</button></div>
+<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin-bottom:0">
+<button class="chip" onclick="quickSel('ton')">Chỉ Tôn</button>
+<button class="chip" onclick="quickSel('sat')">Chỉ Sắt thép</button>
+<button class="chip" onclick="quickSel('all')">Tất cả</button>
+<button class="chip" onclick="quickSel('none')">Bỏ hết</button>
+</div>
+<p class="muted" id="selInfo" style="margin-bottom:0"></p>
+</div>
+
+<div class="treePanel" id="treePanel">
+<h3 style="margin-top:0">Chọn nhóm hàng</h3>
+<input id="selSearch" class="full" placeholder="Tìm nhóm hoặc mặt hàng..."
+ oninput="renderTree()">
+<div class="chips">
+<button class="chip" onclick="quickSel('ton')">Chỉ Tôn</button>
+<button class="chip" onclick="quickSel('sat')">Chỉ Sắt thép</button>
+<button class="chip" onclick="quickSel('all')">Tất cả</button>
+<button class="chip" onclick="quickSel('none')">Bỏ hết</button>
+</div>
+<div class="treeWrap" id="treeWrap"><div class="tree" id="tree"></div></div>
+</div>
+</div><!-- /leftCol -->
+<div class="mainCol">
+<div class="tabs">
+<button class="tab on" id="tabBtn1" onclick="showTab(1)">Tổng quan</button>
+<button class="tab" id="tabBtn2" onclick="showTab(2)">Biểu đồ</button>
+</div>
+
+<!-- TAB 1 -->
+<div id="tab1">
+<div class="card">
+<div class="chips">
+<button class="chip" data-r="today" onclick="setRange('today',this)">Hôm nay</button>
+<button class="chip on" data-r="month" onclick="setRange('month',this)">Tháng này</button>
+<button class="chip" data-r="lastmonth" onclick="setRange('lastmonth',this)">Tháng trước</button>
+<button class="chip" data-r="year" onclick="setRange('year',this)">Năm nay</button>
+<button class="chip" data-r="custom" onclick="setRange('custom',this)">Chọn ngày</button>
+</div>
+<div class="row" id="customBox" style="display:none">
+<div><label>Từ ngày</label><input type="date" id="fromD" class="full"></div>
+<div><label>Đến ngày</label><input type="date" id="toD" class="full"></div>
+</div>
+<label>Xếp chi tiết theo</label>
+<select id="sort" class="full" onchange="renderOverview()">
+<option value="profit">Lãi cao trước</option>
+<option value="inAmt">Vốn nhập cao trước</option>
+<option value="outAmt">Tiền bán cao trước</option>
+</select>
+<p><button class="full" onclick="reloadData()">Xem số liệu</button></p>
+<p id="msg" class="muted"></p>
+</div>
+<div class="grid" id="sums"></div>
+<div class="card tbl"><h3 style="margin-top:0">Chi tiết mặt hàng</h3>
+<table><thead><tr><th>Mặt hàng</th><th>Nhập</th><th>Bán</th><th>Lãi</th><th>Tồn</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<p class="muted">Số lượng theo đơn vị gốc. Bán đã trừ trả lại.</p></div>
+</div>
+
+<!-- TAB 2 -->
+<div id="tab2" style="display:none">
+<div class="card">
+<label>Kiểu so sánh</label>
+<select id="chartMode" class="full" onchange="chartModeChange()">
+<option value="months">Theo tháng gần nhất</option>
+<option value="years">Các năm cạnh nhau</option>
+<option value="ab">2 kỳ bất kỳ A / B</option>
+</select>
+<div id="modeMonths">
+<label>Số tháng</label>
+<select id="nMonths" class="full" onchange="renderChart()">
+<option value="6">6 tháng</option><option value="12" selected>12 tháng</option>
+<option value="24">24 tháng</option></select>
+</div>
+<div id="modeYears" style="display:none">
+<div class="row">
+<div><label>Năm A</label><select id="yearA" class="full" onchange="renderChart()"></select></div>
+<div><label>Năm B</label><select id="yearB" class="full" onchange="renderChart()"></select></div>
+</div></div>
+<div id="modeAB" style="display:none">
+<div class="row">
+<div><label>Kỳ A (tháng)</label><input type="month" id="perA" class="full" onchange="renderChart()"></div>
+<div><label>Kỳ B (tháng)</label><input type="month" id="perB" class="full" onchange="renderChart()"></div>
+</div></div>
+<label>Chỉ số</label>
+<select id="metric" class="full" onchange="renderChart()">
+<option value="inOut">Tiền nhập / bán</option>
+<option value="profit">Lãi</option>
+<option value="qty">Số lượng nhập / bán (tách đơn vị)</option>
+</select>
+<p class="muted">Bấm vào tháp để xem số đúng. Số vẫn theo nhóm đã tick ở trên.</p>
+<div id="chartOut"></div>
+<p id="barInfo" class="muted" style="display:none"></p>
+</div>
+</div>
+</div><!-- /mainCol --></div><!-- /layout --></div><!-- /app -->
+</div><!-- /wrap -->
+<div class="modal" id="selModal"><div class="sheet">
+<div id="sheetSlot" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+<div class="sheetFoot"><button class="full" id="selDone" onclick="closeSel()">Xong</button></div>
+</div></div>
+
+<script>
+"use strict";
+// Trong APK (có cầu nối AB) thì lấy số thật từ Box; mở file trên trình duyệt mới dùng số mẫu.
+const APK=location.protocol==="file:"&&!!window.AB;
+const TRIAL=location.protocol==="file:"&&!APK;
+const BOX_DEF="192.168.1.217:8080";
+function boxAddr(){return (localStorage.getItem("tonsat_box")||BOX_DEF)}
+let U=null,RANGE="month";
+function hh(p){let x=5381;for(const c of String(p))x=((x*33)^c.charCodeAt(0))>>>0;return String(x)}
+function fmtMoney(n){return Math.round(n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".")}
+function fmtQty(n){return (Math.round((n||0)*100)/100).toString().replace(".",",")}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function shortMoney(n){const a=Math.abs(n);
+ if(a>=1e9)return fmtQty(n/1e9)+" tỷ";if(a>=1e6)return fmtQty(n/1e6)+" tr";
+ if(a>=1e3)return fmtQty(n/1e3)+" k";return fmtMoney(n)}
+
+// ---------- Cây nhóm + mặt hàng mẫu ----------
+let CATS=[
+ {id:"ton",name:"Tôn",parent:null},
+ {id:"tonlanh",name:"Tôn lạnh",parent:"ton"},
+ {id:"tl035",name:"0,35",parent:"tonlanh"},
+ {id:"tl035xanh",name:"Xanh",parent:"tl035"},
+ {id:"tl035do",name:"Đỏ",parent:"tl035"},
+ {id:"tl035trang",name:"Trắng",parent:"tl035"},
+ {id:"tl040",name:"0,40",parent:"tonlanh"},
+ {id:"tl040xanh",name:"Xanh",parent:"tl040"},
+ {id:"tl040do",name:"Đỏ",parent:"tl040"},
+ {id:"tl045",name:"0,45",parent:"tonlanh"},
+ {id:"tl045xanh",name:"Xanh",parent:"tl045"},
+ {id:"tl045ghi",name:"Ghi",parent:"tl045"},
+ {id:"tonkem",name:"Tôn kẽm",parent:"ton"},
+ {id:"tk035",name:"0,35",parent:"tonkem"},
+ {id:"tk040",name:"0,40",parent:"tonkem"},
+ {id:"tk050",name:"0,50",parent:"tonkem"},
+ {id:"tonxop",name:"Tôn xốp",parent:"ton"},
+ {id:"tx035",name:"0,35",parent:"tonxop"},
+ {id:"tx035xanh",name:"Xanh",parent:"tx035"},
+ {id:"tx035do",name:"Đỏ",parent:"tx035"},
+ {id:"tx040",name:"0,40",parent:"tonxop"},
+ {id:"tonnhua",name:"Tôn nhựa",parent:"ton"},
+ {id:"tnxanh",name:"Xanh",parent:"tonnhua"},
+ {id:"tntrang",name:"Trắng",parent:"tonnhua"},
+ {id:"sat",name:"Sắt thép",parent:null},
+ {id:"sathop",name:"Sắt hộp",parent:"sat"},
+ {id:"shvuong",name:"Hộp vuông",parent:"sathop"},
+ {id:"sh2020",name:"20x20",parent:"shvuong"},
+ {id:"sh2525",name:"25x25",parent:"shvuong"},
+ {id:"sh3030",name:"30x30",parent:"shvuong"},
+ {id:"sh4040",name:"40x40",parent:"shvuong"},
+ {id:"shchunhat",name:"Hộp chữ nhật",parent:"sathop"},
+ {id:"sh2040",name:"20x40",parent:"shchunhat"},
+ {id:"sh3060",name:"30x60",parent:"shchunhat"},
+ {id:"sh4080",name:"40x80",parent:"shchunhat"},
+ {id:"sh50100",name:"50x100",parent:"shchunhat"},
+ {id:"thepcay",name:"Thép cây",parent:"sat"},
+ {id:"phi6",name:"Phi 6",parent:"thepcay"},
+ {id:"phi8",name:"Phi 8",parent:"thepcay"},
+ {id:"phi10",name:"Phi 10",parent:"thepcay"},
+ {id:"phi12",name:"Phi 12",parent:"thepcay"},
+ {id:"phi14",name:"Phi 14",parent:"thepcay"},
+ {id:"phi16",name:"Phi 16",parent:"thepcay"},
+ {id:"phi18",name:"Phi 18",parent:"thepcay"},
+ {id:"satgoc",name:"Sắt góc",parent:"sat"},
+ {id:"sg3030",name:"30x30",parent:"satgoc"},
+ {id:"sg4040",name:"40x40",parent:"satgoc"},
+ {id:"sg5050",name:"50x50",parent:"satgoc"},
+ {id:"ongthep",name:"Ống thép",parent:"sat"},
+ {id:"ong21",name:"Phi 21",parent:"ongthep"},
+ {id:"ong27",name:"Phi 27",parent:"ongthep"},
+ {id:"ong34",name:"Phi 34",parent:"ongthep"},
+ {id:"ong48",name:"Phi 48",parent:"ongthep"},
+ {id:"ong60",name:"Phi 60",parent:"ongthep"},
+ {id:"theptam",name:"Thép tấm",parent:"sat"},
+ {id:"tt3",name:"Dày 3 ly",parent:"theptam"},
+ {id:"tt5",name:"Dày 5 ly",parent:"theptam"}];
+let PRODUCTS=[
+ {pid:"p1",name:"Tôn lạnh 0,35 xanh",cat:"tl035xanh",unit:"m2",cost:98148,price:110000,base:42,stock:216},
+ {pid:"p2",name:"Tôn lạnh 0,35 đỏ",cat:"tl035do",unit:"m2",cost:98148,price:110000,base:26,stock:140},
+ {pid:"p3",name:"Tôn lạnh 0,35 trắng",cat:"tl035trang",unit:"m2",cost:99000,price:111000,base:14,stock:88},
+ {pid:"p4",name:"Tôn lạnh 0,40 xanh",cat:"tl040xanh",unit:"m2",cost:112000,price:125000,base:30,stock:180},
+ {pid:"p5",name:"Tôn lạnh 0,40 đỏ",cat:"tl040do",unit:"m2",cost:112000,price:125000,base:18,stock:102},
+ {pid:"p6",name:"Tôn lạnh 0,45 xanh",cat:"tl045xanh",unit:"m2",cost:124000,price:140000,base:15,stock:96},
+ {pid:"p7",name:"Tôn lạnh 0,45 ghi",cat:"tl045ghi",unit:"m2",cost:124000,price:140000,base:9,stock:54},
+ {pid:"p8",name:"Tôn kẽm 0,35",cat:"tk035",unit:"m2",cost:84000,price:96000,base:20,stock:120},
+ {pid:"p9",name:"Tôn kẽm 0,40",cat:"tk040",unit:"m2",cost:92000,price:105000,base:22,stock:85.5},
+ {pid:"p10",name:"Tôn kẽm 0,50",cat:"tk050",unit:"m2",cost:108000,price:122000,base:8,stock:47},
+ {pid:"p11",name:"Tôn xốp 0,35 xanh",cat:"tx035xanh",unit:"m2",cost:135000,price:155000,base:12,stock:64},
+ {pid:"p12",name:"Tôn xốp 0,35 đỏ",cat:"tx035do",unit:"m2",cost:135000,price:155000,base:7,stock:39},
+ {pid:"p13",name:"Tôn xốp 0,40",cat:"tx040",unit:"m2",cost:148000,price:170000,base:6,stock:31},
+ {pid:"p14",name:"Tôn nhựa xanh",cat:"tnxanh",unit:"m2",cost:65000,price:80000,base:10,stock:75},
+ {pid:"p15",name:"Tôn nhựa trắng",cat:"tntrang",unit:"m2",cost:65000,price:80000,base:6,stock:42},
+ {pid:"p16",name:"Sắt hộp 20x20x1,0",cat:"sh2020",unit:"cây",cost:82000,price:92000,base:11,stock:165},
+ {pid:"p17",name:"Sắt hộp 25x25x1,2",cat:"sh2525",unit:"cây",cost:112000,price:125000,base:8,stock:118},
+ {pid:"p18",name:"Sắt hộp 30x30x1,2",cat:"sh3030",unit:"cây",cost:145000,price:160000,base:9,stock:140},
+ {pid:"p19",name:"Sắt hộp 40x40x1,4",cat:"sh4040",unit:"cây",cost:205000,price:228000,base:6,stock:84},
+ {pid:"p20",name:"Sắt hộp 20x40x1,2",cat:"sh2040",unit:"cây",cost:138000,price:154000,base:7,stock:96},
+ {pid:"p21",name:"Sắt hộp 30x60x1,4",cat:"sh3060",unit:"cây",cost:238000,price:265000,base:5,stock:63},
+ {pid:"p22",name:"Sắt hộp 40x80x1,4",cat:"sh4080",unit:"cây",cost:285000,price:315000,base:5,stock:72},
+ {pid:"p23",name:"Sắt hộp 50x100x1,8",cat:"sh50100",unit:"cây",cost:460000,price:510000,base:2.5,stock:34},
+ {pid:"p24",name:"Thép phi 6",cat:"phi6",unit:"kg",cost:16800,price:19500,base:85,stock:410},
+ {pid:"p25",name:"Thép phi 8",cat:"phi8",unit:"kg",cost:16600,price:19200,base:110,stock:530},
+ {pid:"p26",name:"Thép phi 10",cat:"phi10",unit:"kg",cost:16500,price:19000,base:130,stock:620},
+ {pid:"p27",name:"Thép phi 12",cat:"phi12",unit:"kg",cost:16400,price:18900,base:95,stock:480},
+ {pid:"p28",name:"Thép phi 14",cat:"phi14",unit:"kg",cost:16400,price:18900,base:60,stock:350},
+ {pid:"p29",name:"Thép phi 16",cat:"phi16",unit:"kg",cost:16300,price:18800,base:45,stock:290},
+ {pid:"p30",name:"Thép phi 18",cat:"phi18",unit:"kg",cost:16300,price:18800,base:28,stock:210},
+ {pid:"p31",name:"Sắt góc 30x30",cat:"sg3030",unit:"cây",cost:155000,price:175000,base:5,stock:68},
+ {pid:"p32",name:"Sắt góc 40x40",cat:"sg4040",unit:"cây",cost:210000,price:235000,base:4,stock:55},
+ {pid:"p33",name:"Sắt góc 50x50",cat:"sg5050",unit:"cây",cost:285000,price:318000,base:3,stock:41},
+ {pid:"p34",name:"Ống thép phi 21",cat:"ong21",unit:"cây",cost:125000,price:142000,base:7,stock:92},
+ {pid:"p35",name:"Ống thép phi 27",cat:"ong27",unit:"cây",cost:158000,price:178000,base:6,stock:77},
+ {pid:"p36",name:"Ống thép phi 34",cat:"ong34",unit:"cây",cost:205000,price:230000,base:5,stock:61},
+ {pid:"p37",name:"Ống thép phi 48",cat:"ong48",unit:"cây",cost:320000,price:355000,base:3,stock:38},
+ {pid:"p38",name:"Ống thép phi 60",cat:"ong60",unit:"cây",cost:430000,price:475000,base:2,stock:26},
+ {pid:"p39",name:"Thép tấm 3 ly",cat:"tt3",unit:"kg",cost:17800,price:20500,base:55,stock:380},
+ {pid:"p40",name:"Thép tấm 5 ly",cat:"tt5",unit:"kg",cost:17600,price:20200,base:38,stock:295}];
+
+// ---------- Sinh dữ liệu mẫu 3 năm (xác định, mở lại vẫn vậy) ----------
+function rnd(seed){const x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+let REC=[];
+if(APK){document.getElementById("boxRow").style.display="block";
+ document.getElementById("box").value=boxAddr()}
+(function gen(){if(!TRIAL)return;
+ const start=new Date(2024,0,1),today=new Date();
+ today.setHours(23,59,59,999);
+ PRODUCTS.forEach((p,pi)=>{
+  let day=0;
+  for(let d=new Date(start);d<=today;d.setDate(d.getDate()+1),day++){
+   const m=d.getMonth(),y=d.getFullYear();
+   const season=1+0.35*Math.sin((m-2)/12*2*Math.PI);       // mùa xây dựng
+   const growth=1+(y-2024)*0.12;                            // năm sau bán hơn
+   const r1=rnd(pi*100000+day),r2=rnd(pi*200000+day),r3=rnd(pi*300000+day);
+   let outQty=0,outAmt=0,outCost=0,inQty=0,inAmt=0;
+   if(d.getDay()!==0&&r1>0.18){                             // bán hầu hết các ngày
+     outQty=p.base*season*growth*(0.35+r2*1.3);
+     if(r3>0.96)outQty*=0.55;                               // hôm có trả lại
+     outAmt=outQty*p.price*(0.98+r3*0.04);
+     outCost=outQty*p.cost*(1+(y-2024)*0.03);
+   }
+   if(day%13===pi%13){                                      // nhập theo đợt
+     inQty=p.base*13*season*growth*(0.8+r1*0.6);
+     inAmt=inQty*p.cost*(1+(y-2024)*0.03);
+   }
+   if(outQty||inQty)REC.push({ts:d.getTime(),pid:p.pid,inQty,inAmt,outQty,outAmt,outCost});
+  }});
+})();
+
+// ---------- Chọn nhóm ----------
+let SEL=new Set(CATS.map(c=>c.id));
+function descendants(id){const r=[id];for(let i=0;i<r.length;i++)
+ CATS.forEach(c=>{if(c.parent===r[i]&&!r.includes(c.id))r.push(c.id)});return r}
+function catState(id){const ds=descendants(id),n=ds.filter(x=>SEL.has(x)).length;
+ return n===0?0:(n===ds.length?2:1)}
+function selSummaryText(){
+ if(SEL.size===0)return"Chưa chọn nhóm nào";
+ if(SEL.size===CATS.length)return"Tất cả nhóm";
+ const tops=CATS.filter(c=>catState(c.id)===2&&
+   (!c.parent||catState(c.parent)!==2)).map(c=>c.name);
+ if(!tops.length)return"Chọn một phần";
+ return tops.slice(0,2).join(", ")+(tops.length>2?` + ${tops.length-2} nhóm`:"");
+}
+let savedScrollY=0;
+function openSel(){savedScrollY=window.scrollY;
+ document.body.style.top=(-savedScrollY)+"px";
+ document.body.classList.add("locked");
+ document.getElementById("sheetSlot").appendChild(document.getElementById("treePanel"));
+ document.getElementById("selModal").style.display="block";renderTree()}
+function closeSel(){document.getElementById("selModal").style.display="none";
+ document.getElementById("selSearch").value="";
+ document.getElementById("leftCol").appendChild(document.getElementById("treePanel"));
+ document.body.classList.remove("locked");document.body.style.top="";
+ window.scrollTo(0,savedScrollY);renderTree()}
+window.addEventListener("resize",()=>{
+ if(window.innerWidth>=1100&&document.getElementById("selModal").style.display==="block")closeSel()});
+let COLLAPSED=new Set();
+function resetCollapsed(){COLLAPSED=new Set(CATS.filter(c=>{
+ let d=0,p=c,seen=new Set();
+ while(p&&p.parent&&!seen.has(p.id)){seen.add(p.id);d++;
+  p=CATS.find(x=>x.id===p.parent)}
+ return d>=2}).map(c=>c.id))}
+resetCollapsed();
+function toggleCollapse(id){COLLAPSED.has(id)?COLLAPSED.delete(id):COLLAPSED.add(id);renderTree()}
+function prodCount(id){const ds=descendants(id);
+ return PRODUCTS.filter(p=>ds.includes(p.cat)).length}
+function renderTree(){
+ const wrap=document.getElementById("treeWrap");
+ const keepScroll=wrap?wrap.scrollTop:0;
+ const q=(document.getElementById("selSearch")?.value||"").trim().toLowerCase();
+ function match(c){
+  if(!q)return true;
+  if(c.name.toLowerCase().includes(q))return true;
+  if(PRODUCTS.some(p=>p.cat===c.id&&p.name.toLowerCase().includes(q)))return true;
+  return CATS.filter(x=>x.parent===c.id).some(match);
+ }
+ function node(c,depth){
+  if(!match(c))return"";
+  const kids=CATS.filter(x=>x.parent===c.id);
+  const st=catState(c.id);
+  const open=q?true:!COLLAPSED.has(c.id);
+  return `<div class="tnode">
+   <div class="trow lv${Math.min(depth,4)}">
+    <input type="checkbox" data-cat="${c.id}" ${st===2?"checked":""}
+     onchange="toggleCat('${c.id}',this.checked)">
+    <span class="nm${kids.length?" expandable":""}" ${kids.length?`onclick="toggleCollapse('${c.id}')"`:""}>${esc(c.name)}</span>
+    ${kids.length?`<span class="cnt">${prodCount(c.id)}</span>`:""}
+    <span class="arr">${kids.length?(open?"▾":"▸"):""}</span>
+   </div>
+   ${kids.length&&open?`<div class="kids">${kids.map(k=>node(k,depth+1)).join("")}</div>`:""}
+  </div>`;
+ }
+ document.getElementById("tree").innerHTML=
+  CATS.filter(c=>!c.parent).map(c=>node(c,0)).join("")||
+  '<p class="muted">Không thấy nhóm nào khớp.</p>';
+ document.querySelectorAll("[data-cat]").forEach(cb=>{
+  cb.indeterminate=catState(cb.dataset.cat)===1});
+ const n=selectedProducts().length;
+ document.getElementById("selInfo").textContent=
+  n?`Đang tính ${n} mặt hàng thuộc nhóm đã tick.`:"Chưa chọn nhóm nào.";
+ document.getElementById("selSummary").textContent="Đã chọn: "+selSummaryText();
+ document.getElementById("selDone").textContent=`Xong (${n} mặt hàng)`;
+ if(wrap)wrap.scrollTop=keepScroll;
+}
+function toggleCat(id,on){descendants(id).forEach(x=>on?SEL.add(x):SEL.delete(x));refresh()}
+function normName(s){return String(s||"").toLowerCase().normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").trim()}
+function rootCat(kind){
+ const roots=CATS.filter(c=>!c.parent);
+ if(kind==="ton")return roots.find(c=>normName(c.name)==="ton"||
+  normName(c.name).startsWith("ton "));
+ return roots.find(c=>normName(c.name).includes("sat")||
+  normName(c.name).includes("thep"));
+}
+function quickSel(kind){
+ if(kind==="all")SEL=new Set(CATS.map(c=>c.id));
+ else if(kind==="none")SEL=new Set();
+ else{const r=rootCat(kind);if(!r)return;SEL=new Set(descendants(r.id))}
+ refresh();
+}
+function initSelection(){
+ const roots=[rootCat("ton"),rootCat("sat")].filter(Boolean);
+ SEL=roots.length?new Set(roots.flatMap(r=>descendants(r.id)))
+  :new Set(CATS.map(c=>c.id));
+ resetCollapsed();
+}
+function selectedProducts(){return PRODUCTS.filter(p=>SEL.has(p.cat))}
+
+// ---------- Gộp số ----------
+function agg(from,to,prods){
+ const map={};prods.forEach(p=>map[p.pid]={...p,inQty:0,inAmt:0,outQty:0,outAmt:0,outCost:0});
+ REC.forEach(r=>{if(r.ts<from||r.ts>to||!map[r.pid])return;const a=map[r.pid];
+  a.inQty+=r.inQty;a.inAmt+=r.inAmt;a.outQty+=r.outQty;a.outAmt+=r.outAmt;a.outCost+=r.outCost});
+ const rows=Object.values(map).map(a=>({...a,profit:a.outAmt-a.outCost,stockVal:a.stock*a.cost}));
+ const sum={inAmt:0,outAmt:0,profit:0,stockVal:0};
+ rows.forEach(r=>{sum.inAmt+=r.inAmt;sum.outAmt+=r.outAmt;sum.profit+=r.profit;sum.stockVal+=r.stockVal});
+ sum.pct=sum.outAmt?sum.profit/sum.outAmt*100:0;
+ return{rows,sum};
+}
+function monthRange(y,m){return{from:new Date(y,m,1).getTime(),
+ to:new Date(y,m+1,1).getTime()-1,label:`T${m+1}/${y}`}}
+function aggQtyByUnit(from,to,prods){
+ const by={};prods.forEach(p=>{if(!by[p.unit])by[p.unit]={inQty:0,outQty:0}});
+ REC.forEach(r=>{if(r.ts<from||r.ts>to)return;
+  const p=prods.find(x=>x.pid===r.pid);if(!p)return;
+  by[p.unit].inQty+=r.inQty;by[p.unit].outQty+=r.outQty});
+ return by;
+}
+
+// ---------- Đăng nhập / tab ----------
+async function api(op,body){
+ const r=await fetch((APK?"http://"+boxAddr():"")+"/api/pos/"+op,{method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(Object.assign(
+   U?{auth:{id:U.id,tk:U.tk}}:{},body||{}))}).catch(()=>{
+   throw new Error("Không kết nối được Box. Kiểm tra Wi-Fi và địa chỉ Box.")});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||("Lỗi "+r.status));
+ return j;
+}
+async function loadData(){
+ const j=await api("q",{t:"tonsat"});
+ CATS=j.cats||[];PRODUCTS=j.products||[];
+ REC=(j.recs||[]).map(a=>({ts:a[0],pid:a[1],inQty:a[2],inAmt:a[3],
+  outQty:a[4],outAmt:a[5],outCost:a[6]}));
+ initYears();
+}
+async function reloadData(){
+ if(TRIAL){refresh();return}
+ const msg=document.getElementById("msg");msg.textContent="Đang tải số liệu từ Box...";
+ try{await loadData();refresh();
+  msg.textContent="Số liệu thật từ Box, tải lúc "+
+   new Date().toLocaleTimeString("vi-VN")+".";
+ }catch(e){msg.textContent="Không tải được: "+e.message}
+}
+async function login(){
+ const err=document.getElementById("loginErr");err.textContent="";
+ if(TRIAL){U={id:"thu"};
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("app").style.display="block";refresh();return}
+ if(APK){
+  let a=document.getElementById("box").value.trim().replace(/^https?:\/\//i,"").replace(/\/.*$/,"");
+  if(/^[\d.]+$/.test(a))a+=":8080";
+  localStorage.setItem("tonsat_box",a||BOX_DEF);
+  document.getElementById("box").value=boxAddr();
+ }
+ const pin=document.getElementById("pin").value.trim();
+ if(!pin){err.textContent="Nhập mã PIN.";return}
+ try{
+  const j=await api("login",{pin});U=j.user;
+  await loadData();initSelection();
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("app").style.display="block";refresh();
+ }catch(e){U=null;err.textContent=e.message}
+}
+function showTab(n){
+ document.getElementById("tab1").style.display=n===1?"block":"none";
+ document.getElementById("tab2").style.display=n===2?"block":"none";
+ document.getElementById("tabBtn1").classList.toggle("on",n===1);
+ document.getElementById("tabBtn2").classList.toggle("on",n===2);
+ if(n===2)renderChart();
+}
+function refresh(){renderTree();renderOverview();
+ if(document.getElementById("tab2").style.display!=="none")renderChart()}
+
+// ---------- Tab tổng quan ----------
+function setRange(kind,btn){RANGE=kind;
+ document.querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("on",b===btn));
+ document.getElementById("customBox").style.display=kind==="custom"?"grid":"none";
+ if(kind!=="custom")renderOverview()}
+function rangeTs(){const now=new Date(),d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ if(RANGE==="today")return{from:d.getTime(),to:d.getTime()+86400000-1};
+ if(RANGE==="month")return{from:new Date(now.getFullYear(),now.getMonth(),1).getTime(),to:Date.now()};
+ if(RANGE==="lastmonth")return{from:new Date(now.getFullYear(),now.getMonth()-1,1).getTime(),
+  to:new Date(now.getFullYear(),now.getMonth(),1).getTime()-1};
+ if(RANGE==="year")return{from:new Date(now.getFullYear(),0,1).getTime(),to:Date.now()};
+ const f=document.getElementById("fromD").value,t=document.getElementById("toD").value;
+ return{from:f?new Date(f+"T00:00:00").getTime():0,to:t?new Date(t+"T23:59:59").getTime():Date.now()}}
+function renderOverview(){
+ const prods=selectedProducts(),msg=document.getElementById("msg");
+ if(!prods.length){document.getElementById("sums").innerHTML="";
+  document.getElementById("rows").innerHTML=
+   '<tr><td colspan="5">Chưa chọn nhóm nào.</td></tr>';msg.textContent="";return}
+ const{from,to}=rangeTs(),{rows,sum}=agg(from,to,prods);
+ if(TRIAL)msg.textContent="Số mẫu để test giao diện và biểu đồ.";
+ const cards=[["Nhập vào",fmtMoney(sum.inAmt)+" đ","tiền nhập trong kỳ"],
+  ["Bán ra",fmtMoney(sum.outAmt)+" đ","đã trừ trả lại"],
+  ["Lãi",fmtMoney(sum.profit)+" đ",fmtQty(sum.pct)+"% trên tiền bán"],
+  ["Tồn hiện tại",fmtMoney(sum.stockVal)+" đ","theo giá vốn"]];
+ document.getElementById("sums").innerHTML=cards.map((c,i)=>
+  `<div class="card sum"><span>${c[0]}</span><b class="${i===2?(sum.profit>=0?"profit":"neg"):""}">${c[1]}</b><span>${c[2]}</span></div>`).join("");
+ const key=document.getElementById("sort").value;
+ document.getElementById("rows").innerHTML=
+  [...rows].sort((a,b)=>b[key]-a[key]).map(r=>`<tr>
+   <td><b>${esc(r.name)}</b><br><span class="muted">${esc(r.unit)}</span></td>
+   <td>${fmtQty(r.inQty)}<br>${fmtMoney(r.inAmt)} đ</td>
+   <td>${fmtQty(r.outQty)}<br>${fmtMoney(r.outAmt)} đ</td>
+   <td class="${r.profit>=0?"profit":"neg"}"><b>${fmtMoney(r.profit)} đ</b></td>
+   <td>${fmtQty(r.stock)}<br>${fmtMoney(r.stockVal)} đ</td></tr>`).join("");
+}
+
+// ---------- Tab biểu đồ ----------
+function chartModeChange(){const m=document.getElementById("chartMode").value;
+ document.getElementById("modeMonths").style.display=m==="months"?"block":"none";
+ document.getElementById("modeYears").style.display=m==="years"?"block":"none";
+ document.getElementById("modeAB").style.display=m==="ab"?"block":"none";
+ renderChart()}
+// groups: [{label, bars:[{v,color,name,info}]}]
+function svgChart(groups,fmt){
+ const unit=window.innerWidth>=1100?94:(window.innerWidth>=700?78:64);const W=Math.max(340,groups.length*unit),H=window.innerWidth>=700?300:260,padL=8,padB=34,padT=26;
+ let max=0,min=0;groups.forEach(g=>g.bars.forEach(b=>{max=Math.max(max,b.v);min=Math.min(min,b.v)}));
+ if(max===min)max=min+1;
+ const y=v=>padT+(max-v)/(max-min)*(H-padT-padB),y0=y(0);
+ const gw=(W-padL*2)/groups.length;
+ let s=`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+ s+=`<line x1="${padL}" y1="${y0}" x2="${W-padL}" y2="${y0}" stroke="#999"/>`;
+ s+=`<text x="${padL}" y="14" font-size="12" fill="#555">Cao nhất: ${fmt(max)}</text>`;
+ groups.forEach((g,i)=>{
+  const bw=Math.min(22,(gw-10)/g.bars.length),x0=padL+i*gw+(gw-bw*g.bars.length)/2;
+  g.bars.forEach((b,j)=>{const yy=Math.min(y(b.v),y0),hh=Math.max(2,Math.abs(y(b.v)-y0));
+   s+=`<rect class="bar" x="${x0+j*bw}" y="${yy}" width="${bw-2}" height="${hh}"
+     fill="${b.color}" data-info="${esc(b.info)}"><title>${esc(b.info)}</title></rect>`});
+  s+=`<text x="${padL+i*gw+gw/2}" y="${H-18}" font-size="11" text-anchor="middle">${esc(g.label)}</text>`;
+ });
+ return `<div class="chartWrap"><div class="chartBox">${s}</svg></div><div class="barInfoLine">Bấm vào tháp để xem số.</div></div>`;
+}
+const C_IN="#2563eb",C_OUT="#ea580c",C_PRO="#16a34a",C_NEG="#dc2626",C_B="#9333ea";
+function legend(items){return `<p class="legend">${items.map(i=>
+ `<span><span class="dot" style="background:${i[1]}"></span>${i[0]}</span>`).join("")}</p>`}
+function moneyGroups(periods,prods,metric){
+ return periods.map(p=>{const{sum}=agg(p.from,p.to,prods);
+  if(metric==="profit")return{label:p.label,bars:[{v:sum.profit,
+   color:sum.profit>=0?C_PRO:C_NEG,name:"Lãi",
+   info:`${p.label}: lãi ${fmtMoney(sum.profit)} đ (${fmtQty(sum.pct)}%)`}]};
+  return{label:p.label,bars:[
+   {v:sum.inAmt,color:C_IN,name:"Nhập",info:`${p.label}: nhập ${fmtMoney(sum.inAmt)} đ`},
+   {v:sum.outAmt,color:C_OUT,name:"Bán",info:`${p.label}: bán ${fmtMoney(sum.outAmt)} đ, lãi ${fmtMoney(sum.profit)} đ`}]};});
+}
+function qtyPanels(periods,prods){
+ const units=[...new Set(prods.map(p=>p.unit))];
+ if(!units.length)return"<p>Chưa chọn nhóm nào.</p>";
+ return units.map(u=>{
+  const groups=periods.map(p=>{const by=aggQtyByUnit(p.from,p.to,prods)[u]||{inQty:0,outQty:0};
+   return{label:p.label,bars:[
+    {v:by.inQty,color:C_IN,info:`${p.label}: nhập ${fmtQty(by.inQty)} ${u}`},
+    {v:by.outQty,color:C_OUT,info:`${p.label}: bán ${fmtQty(by.outQty)} ${u}`}]};});
+  return `<h4>Số lượng (${esc(u)})</h4>`+svgChart(groups,v=>fmtQty(v)+" "+u);
+ }).join("");
+}
+function renderChart(){
+ const prods=selectedProducts(),out=document.getElementById("chartOut");
+ const mode=document.getElementById("chartMode").value;
+ const metric=document.getElementById("metric").value;
+ document.getElementById("barInfo").textContent="";
+ if(!prods.length){out.innerHTML="<p>Chưa chọn nhóm nào.</p>";return}
+ const now=new Date();
+ if(mode==="months"){
+  const n=+document.getElementById("nMonths").value,periods=[];
+  for(let i=n-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+   periods.push(monthRange(d.getFullYear(),d.getMonth()))}
+  out.innerHTML=(metric==="qty"?legend([["Nhập",C_IN],["Bán",C_OUT]])+qtyPanels(periods,prods)
+   :legend(metric==="profit"?[["Lãi",C_PRO]]:[["Nhập",C_IN],["Bán",C_OUT]])
+    +svgChart(moneyGroups(periods,prods,metric),shortMoney));
+ }else if(mode==="years"){
+  const [yA,yB]=[+document.getElementById("yearA").value,+document.getElementById("yearB").value].sort((a,b)=>a-b);
+  if(metric==="qty"){
+   const units=[...new Set(prods.map(p=>p.unit))];
+   out.innerHTML=legend([[`Nhập ${yA}`,C_IN],[`Bán ${yA}`,C_OUT],[`Nhập ${yB}`,C_B],[`Bán ${yB}`,"#db2777"]])
+    +units.map(u=>{
+     const groups=[];for(let m=0;m<12;m++){
+      const a=aggQtyByUnit(...Object.values(monthRange(yA,m)).slice(0,2),prods)[u]||{inQty:0,outQty:0};
+      const b=aggQtyByUnit(...Object.values(monthRange(yB,m)).slice(0,2),prods)[u]||{inQty:0,outQty:0};
+      groups.push({label:"T"+(m+1),bars:[
+       {v:a.inQty,color:C_IN,info:`T${m+1}/${yA}: nhập ${fmtQty(a.inQty)} ${u}`},
+       {v:a.outQty,color:C_OUT,info:`T${m+1}/${yA}: bán ${fmtQty(a.outQty)} ${u}`},
+       {v:b.inQty,color:C_B,info:`T${m+1}/${yB}: nhập ${fmtQty(b.inQty)} ${u}`},
+       {v:b.outQty,color:"#db2777",info:`T${m+1}/${yB}: bán ${fmtQty(b.outQty)} ${u}`}]});}
+     return `<h4>Số lượng (${esc(u)})</h4>`+svgChart(groups,v=>fmtQty(v)+" "+u)}).join("");
+  }else{
+   const groups=[];for(let m=0;m<12;m++){
+    const pa=monthRange(yA,m),pb=monthRange(yB,m);
+    const sa=agg(pa.from,pa.to,prods).sum,sb=agg(pb.from,pb.to,prods).sum;
+    groups.push({label:"T"+(m+1),bars:metric==="profit"
+     ?[{v:sa.profit,color:C_PRO,info:`T${m+1}/${yA}: lãi ${fmtMoney(sa.profit)} đ`},
+       {v:sb.profit,color:C_B,info:`T${m+1}/${yB}: lãi ${fmtMoney(sb.profit)} đ`}]
+     :[{v:sa.inAmt,color:C_IN,info:`T${m+1}/${yA}: nhập ${fmtMoney(sa.inAmt)} đ`},
+       {v:sa.outAmt,color:C_OUT,info:`T${m+1}/${yA}: bán ${fmtMoney(sa.outAmt)} đ`},
+       {v:sb.inAmt,color:C_B,info:`T${m+1}/${yB}: nhập ${fmtMoney(sb.inAmt)} đ`},
+       {v:sb.outAmt,color:"#db2777",info:`T${m+1}/${yB}: bán ${fmtMoney(sb.outAmt)} đ`}]});}
+   out.innerHTML=legend(metric==="profit"?[[`Lãi ${yA}`,C_PRO],[`Lãi ${yB}`,C_B]]
+    :[[`Nhập ${yA}`,C_IN],[`Bán ${yA}`,C_OUT],[`Nhập ${yB}`,C_B],[`Bán ${yB}`,"#db2777"]])
+    +svgChart(groups,shortMoney);
+  }
+ }else{ // A/B
+  const va=document.getElementById("perA").value,vb=document.getElementById("perB").value;
+  if(!va||!vb){out.innerHTML="<p>Chọn đủ kỳ A và kỳ B.</p>";return}
+  const pa=monthRange(+va.slice(0,4),+va.slice(5,7)-1);
+  const pb=monthRange(+vb.slice(0,4),+vb.slice(5,7)-1);
+  pa.label="A "+pa.label;pb.label="B "+pb.label;
+  const sa=agg(pa.from,pa.to,prods).sum,sb=agg(pb.from,pb.to,prods).sum;
+  const diff=(a,b)=>{const d=a-b,p=b?d/Math.abs(b)*100:0;
+   return `<span class="${d>=0?"profit":"neg"}">${d>=0?"+":""}${fmtMoney(d)} (${d>=0?"+":""}${fmtQty(p)}%)</span>`};
+  let h=`<div class="tbl"><table><thead><tr><th></th><th>${pa.label}</th><th>${pb.label}</th><th>Chênh A-B</th></tr></thead><tbody>
+   <tr><td>Nhập</td><td>${fmtMoney(sa.inAmt)}</td><td>${fmtMoney(sb.inAmt)}</td><td>${diff(sa.inAmt,sb.inAmt)}</td></tr>
+   <tr><td>Bán</td><td>${fmtMoney(sa.outAmt)}</td><td>${fmtMoney(sb.outAmt)}</td><td>${diff(sa.outAmt,sb.outAmt)}</td></tr>
+   <tr><td>Lãi</td><td>${fmtMoney(sa.profit)}</td><td>${fmtMoney(sb.profit)}</td><td>${diff(sa.profit,sb.profit)}</td></tr>
+   <tr><td>% lãi</td><td>${fmtQty(sa.pct)}%</td><td>${fmtQty(sb.pct)}%</td><td>${fmtQty(sa.pct-sb.pct)} điểm %</td></tr>
+   </tbody></table></div>`;
+  h+=metric==="qty"?legend([["Nhập",C_IN],["Bán",C_OUT]])+qtyPanels([pa,pb],prods)
+   :legend(metric==="profit"?[["Lãi",C_PRO]]:[["Nhập",C_IN],["Bán",C_OUT]])
+    +svgChart(moneyGroups([pa,pb],prods,metric),shortMoney);
+  out.innerHTML=h;
+ }
+ out.querySelectorAll(".bar").forEach(b=>b.addEventListener("click",()=>{
+  const wrap=b.closest(".chartWrap");
+  wrap.querySelectorAll(".bar").forEach(x=>x.classList.remove("sel"));
+  b.classList.add("sel");
+  wrap.querySelector(".barInfoLine").textContent=b.dataset.info;
+  b.scrollIntoView({block:"nearest",behavior:"smooth"});
+ }));
+}
+// khởi tạo ô chọn năm/tháng
+function initYears(){
+ const now=new Date(),y=now.getFullYear();
+ let minY=y;REC.forEach(r=>{const yy=new Date(r.ts).getFullYear();
+  if(yy>=2000&&yy<minY)minY=yy});
+ const list=[];for(let v=y;v>=Math.min(minY,y-2);v--)list.push(v);
+ const years=list.map(v=>`<option value="${v}">${v}</option>`).join("");
+ const a=document.getElementById("yearA"),b=document.getElementById("yearB");
+ const va=a.value,vb=b.value;
+ a.innerHTML=years;b.innerHTML=years;
+ a.value=list.includes(+va)?va:y;
+ b.value=list.includes(+vb)?vb:(list[1]||y);
+}
+(function init(){
+ const now=new Date(),y=now.getFullYear();
+ initYears();
+ const ym=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ document.getElementById("perA").value=ym(now);
+ document.getElementById("perB").value=ym(new Date(y-1,now.getMonth(),1));
+ if(TRIAL){document.getElementById("trial").style.display="block";
+  document.getElementById("loginHint").textContent="Chế độ thử: bấm Đăng nhập luôn, không cần nhập."}
+})();
+</script></body></html>
